@@ -2,7 +2,9 @@
 
 An explainable phishing checker. It scores a pasted email or SMS with a text classifier, then shows the specific signals behind the score, such as lookalike domains, raw IP links, and urgency wording.
 
-![Phish Lens screenshot]("C:\Users\jhanv\OneDrive\Pictures\Screenshots\Screenshot 2026-12-13 183137.png")
+cd C:\Users\jhanv\Downloads\email-phish-checker\email-phish-checker
+New-Item -ItemType Directory -Force docs
+Copy-Item "C:\Users\jhanv\OneDrive\Pictures\Screenshots\Screenshot 2026-12-13 183137.png" docs\screenshot.png
 
 **Highlights**
 
