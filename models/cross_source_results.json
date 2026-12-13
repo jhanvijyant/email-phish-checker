@@ -1,0 +1,44 @@
+{
+  "leave_one_source_out": {
+    "Enron": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "false_positive_rate": 0.0,
+      "n_test": 4
+    },
+    "Ling": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "false_positive_rate": 0.0,
+      "n_test": 4
+    },
+    "CEAS_08": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "false_positive_rate": 0.0,
+      "n_test": 4
+    },
+    "SpamAssasin": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "false_positive_rate": 0.0,
+      "n_test": 4
+    }
+  },
+  "positive_only": {
+    "Nazario": {
+      "detection_rate": 0.5,
+      "detected": 2,
+      "n_test": 4
+    },
+    "Nigerian_Fraud": {
+      "detection_rate": 0.5,
+      "detected": 2,
+      "n_test": 4
+    }
+  }
+}
