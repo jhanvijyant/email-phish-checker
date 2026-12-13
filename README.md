@@ -1,9 +1,17 @@
-# Email Phishing and Spam Checker
+# Phish Lens
 
-A TF-IDF + Logistic Regression classifier trained on six public email corpora
-(Enron, Ling, CEAS_08, SpamAssassin, Nazario, Nigerian Fraud). Label 1 = phishing or spam, label 0 = legitimate.
+An explainable phishing checker. It scores a pasted email or SMS with a text classifier, then shows the specific signals behind the score, such as lookalike domains, raw IP links, and urgency wording.
 
-Evaluated with **leave-one-source-out** testing: the model is trained on three of the four mixed corpora and tested on the fourth, so it has to generalize across sources.
+![Phish Lens screenshot]("C:\Users\jhanv\OneDrive\Pictures\Screenshots\Screenshot 2026-12-13 183137.png")
+
+**Highlights**
+
+- Evaluated with **leave-one-source-out** testing: trained on three corpora, tested on the fourth.
+- F1 of **0.85 to 0.89** across four held-out mixed corpora.
+- Rule engine that names the rule behind every warning. No URL is ever opened or sent to an API.
+- Tested with pytest. Streamlit UI, CLI, and report export.
+
+## Results
 
 | Held-out source | Precision | Recall | F1 | False positive rate |
 |---|---|---|---|---|
@@ -12,26 +20,70 @@ Evaluated with **leave-one-source-out** testing: the model is trained on three o
 | CEAS_08 | 0.919 | 0.855 | 0.886 | 9.5% |
 | SpamAssassin | 0.798 | 0.976 | 0.878 | 10.4% |
 
-Positive-only sources (phishing or spam examples only, so the metric is detection rate):
+Phishing-only sources (detection rate, since they have no legitimate examples):
 
-- Nazario (phishing): **58.8%** detected
-- Nigerian Fraud: **99.2%** detected
+- Nazario: 58.8%
+- Nigerian Fraud: 99.2%
 
-## Limitations
-- Training data is email, not SMS or WhatsApp. Performance on short messages is not measured here.
-- The "phishing" label in these corpora includes general spam, not only phishing.
-- Corpora are mostly English and Western. Indian-specific scams (UPI, KYC) are underrepresented.
-- Nazario recall is low, so the model misses roughly 40% of that phishing set.
-- The FPR varies from 3% to 12% by source, so the threshold needs tuning for any real use.
-- This is a classifier, not a URL reputation or sandbox check.
+Numbers are reproduced by `python train.py` and saved to `models/cross_source_results.json`.
 
-## Run
+## Known gaps
+
+I measured these and have not fixed them yet:
+
+1. **Phishing recall on Nazario is 58.8%.** About 41% of those samples are missed. This is the main thing to improve.
+2. **Negation is not handled.** "Your OTP is 482913. Do not share it with anyone." can be flagged as suspicious.
+3. **SpamAssassin precision is 0.798.** About one in five flagged messages was legitimate.
+4. **No SMS or Hinglish evaluation.** I only tested a few examples by hand.
+5. **Score uses text only.** Headers, sender domains, and link destinations are not part of the model.
+
+## Design decisions
+
+- **Score and rules are separate.** Adding URL features to the classifier did not help in my tests, so the classifier stays text-only. The rules explain the message without changing the score.
+- **Leave-one-source-out, not a random split.** A random split can reward a model for learning one dataset's style. Holding out whole sources is a stricter check.
+- **No network calls.** Scanning a suspicious link cannot reach the user's machine or any third-party service.
+- **Output is HTML-escaped.** Pasted text cannot inject script into the page.
+
+## How it works
+
 ```
+email_checker/
+  data.py       loads each corpus into one schema: source, text, label
+  model.py      TF-IDF + logistic regression, saved with joblib
+  explain.py    rules for links and phrases, no I/O
+predict.py      command-line checker
+train.py        training and leave-one-source-out evaluation
+app.py          Streamlit UI
+tests/          pytest suite
+```
+
+## Reproduce
+
+```bash
+git clone https://github.com/jhanvijyant/email-phish-checker.git
+cd email-phish-checker
 python -m venv venv
 venv\Scripts\activate
 pip install -r requirements.txt
-# put the CSVs in data/email/
-python train.py
-python predict.py "Your account is suspended. Verify now at http://secure-login.xyz"
-pytest -q
 ```
+
+Place these CSVs in `data/email/`: `Enron.csv`, `Ling.csv`, `CEAS_08.csv`, `SpamAssasin.csv`, `Nazario.csv`, `Nigerian_Fraud.csv`. Each needs a `label` column (1 = phishing/spam, 0 = legitimate) and a `body` column. Datasets are not included. Check each license before use.
+
+```bash
+python train.py
+python predict.py "Your account will be locked. Verify at http://paypa1.com/login"
+python -m streamlit run app.py
+python -m pytest
+```
+
+## Roadmap
+
+1. Improve phishing recall, starting with the Nazario gap.
+2. Add negation handling for security notices.
+3. Add SMS and Hinglish evaluation.
+4. Parse email headers (SPF, DKIM, DMARC) from `.eml` files.
+5. Tune the threshold on a separate holdout source, so the reported numbers are not optimistic.
+
+## License
+
+MIT
